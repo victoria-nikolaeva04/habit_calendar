@@ -51,6 +51,7 @@ export type Database = {
           original_start: string | null
           recurrence: Json | null
           recurrence_ends_at: string | null
+          reminder_minutes: number | null
           series_id: string | null
           starts_at: string
           title: string
@@ -67,6 +68,7 @@ export type Database = {
           original_start?: string | null
           recurrence?: Json | null
           recurrence_ends_at?: string | null
+          reminder_minutes?: number | null
           series_id?: string | null
           starts_at: string
           title: string
@@ -83,6 +85,7 @@ export type Database = {
           original_start?: string | null
           recurrence?: Json | null
           recurrence_ends_at?: string | null
+          reminder_minutes?: number | null
           series_id?: string | null
           starts_at?: string
           title?: string
