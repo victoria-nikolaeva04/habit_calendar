@@ -4,7 +4,7 @@ import type { CalendarEvent } from '../lib/api'
 import { describeRule, type Recurrence } from '../lib/recurrence'
 import { formatTime, type TimeFormat } from '../lib/timeFormat'
 import { inTz } from '../lib/tz'
-import { Pencil, Repeat, X } from 'lucide-react'
+import { Bell, Pencil, Repeat, X } from 'lucide-react'
 
 type Props = {
   event: CalendarEvent
@@ -58,6 +58,11 @@ export function EventDetails({ event, timeZone, timeFormat, onEdit, onClose }: P
       <p className="details-when">{describeWhen(event, timeZone, timeFormat)}</p>
       {event.series_id && event.recurrence && (
         <p className="details-repeat"><Repeat size={16} aria-hidden="true" /> {describeRule(event.recurrence as unknown as Recurrence)}</p>
+      )}
+      {event.reminder_minutes && (
+        <p className="details-repeat">
+          <Bell size={16} aria-hidden="true" /> Email reminder {event.reminder_minutes === 60 ? '1 hour' : `${event.reminder_minutes} minutes`} before
+        </p>
       )}
       {event.notes && <p className="details-notes">{event.notes}</p>}
     </dialog>

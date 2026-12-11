@@ -31,6 +31,7 @@ export function EventForm({ event, day, at, timeZone, onDone }: Props) {
   const [allDay, setAllDay] = useState(event?.all_day ?? false)
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [color, setColor] = useState<string | null>(event?.color ?? null)
+  const [reminder, setReminder] = useState<number | null>(event?.reminder_minutes ?? null)
   const [palette] = useState(getPalette) // chosen on the profile page
   const [rep, setRep] = useState(() => initialRepeat(defaultStart.getDay()))
   // Editing one occurrence of a series: change just this one, this and the ones after it, or the whole series
@@ -58,6 +59,7 @@ export function EventForm({ event, day, at, timeZone, onDone }: Props) {
       all_day: allDay,
       notes: notes.trim() || null,
       color,
+      reminder_minutes: allDay ? null : reminder,
       starts_at: toUtcIso(startDate),  // profile-zone wall time -> UTC
       ends_at: toUtcIso(endDate),
     }
@@ -93,7 +95,7 @@ export function EventForm({ event, day, at, timeZone, onDone }: Props) {
           const { s, e } = schedule(masterStart)
           const last = lastOccurrence(s, e, rule, timeZone)
           await updateSeries(master.id, {
-            title, notes: fields.notes, color, all_day: allDay,
+            title, notes: fields.notes, color, all_day: allDay, reminder_minutes: fields.reminder_minutes,
             starts_at: toUtcIso(s), ends_at: toUtcIso(e),
             recurrence_ends_at: last ? toUtcIso(last.end) : null,
           }, scheduleChanged)
@@ -107,7 +109,7 @@ export function EventForm({ event, day, at, timeZone, onDone }: Props) {
             splitAt: toUtcIso(at),
             before: before && { rule: before.rule, endsAt: toUtcIso(before.endsAt) },
             next: {
-              title, notes: fields.notes, color, all_day: allDay,
+              title, notes: fields.notes, color, all_day: allDay, reminder_minutes: fields.reminder_minutes,
               starts_at: toUtcIso(s), ends_at: toUtcIso(e),
               recurrence: after, recurrence_ends_at: last ? toUtcIso(last.end) : null,
             },
@@ -255,6 +257,17 @@ export function EventForm({ event, day, at, timeZone, onDone }: Props) {
         </div>
         </fieldset>
         {!event && <RepeatPicker state={rep} onChange={setRep} start={startPreview} zone={timeZone} noun="events" />}
+        {!allDay && (
+          <label className="field">
+            <span>Email reminder</span>
+            <select value={reminder ?? ''} onChange={(e) => setReminder(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">None</option>
+              <option value="15">15 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="60">1 hour before</option>
+            </select>
+          </label>
+        )}
         <label className="field">
           <span>Notes</span>
           <textarea rows={3} placeholder="Optional notes" value={notes}

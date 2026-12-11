@@ -14,8 +14,8 @@ export type NewEvent = Tables['events']['Insert']
 export type CalendarEvent = EventRow & { master?: EventRow; virtual?: boolean }
 
 // Fields of a single event, and the ones every event of a series shares
-export type EventFields = Pick<NewEvent, 'title' | 'notes' | 'color' | 'all_day'> & { starts_at: string; ends_at: string }
-type Shared = Pick<EventFields, 'title' | 'notes' | 'color' | 'all_day'>
+export type EventFields = Pick<NewEvent, 'title' | 'notes' | 'color' | 'all_day' | 'reminder_minutes'> & { starts_at: string; ends_at: string }
+type Shared = Pick<EventFields, 'title' | 'notes' | 'color' | 'all_day' | 'reminder_minutes'>
 
 // One generated occurrence of a series, shaped like an event (no row of its own)
 function occurrenceEvent(master: EventRow, o: Occurrence): CalendarEvent {
@@ -175,7 +175,7 @@ export async function moveEvent(event: CalendarEvent, starts_at: string, ends_at
   if (event.virtual) {
     const created = await createEvent({
       title: event.title, notes: event.notes, color: event.color, all_day: event.all_day,
-      starts_at, ends_at, series_id: event.series_id, original_start: event.original_start,
+      reminder_minutes: event.reminder_minutes, starts_at, ends_at, series_id: event.series_id, original_start: event.original_start,
     })
     return () => deleteEvent(created.id) // without its exception row the schedule generates the occurrence again
   }
@@ -189,6 +189,7 @@ export async function moveEvent(event: CalendarEvent, starts_at: string, ends_at
 export async function duplicateEvent(event: CalendarEvent, starts_at: string, ends_at: string): Promise<() => Promise<void>> {
   const copy = await createEvent({
     title: event.title, notes: event.notes, color: event.color, all_day: event.all_day, starts_at, ends_at,
+    reminder_minutes: event.reminder_minutes,
   })
   return () => deleteEvent(copy.id)
 }
@@ -217,7 +218,10 @@ export async function updateSeries(
   const { error } = await supabase.from('events').update(fields).eq('id', seriesId)
   if (error) throw error
   if (!resetExceptions) {
-    const shared: Shared = { title: fields.title, notes: fields.notes, color: fields.color, all_day: fields.all_day }
+    const shared: Shared = {
+      title: fields.title, notes: fields.notes, color: fields.color, all_day: fields.all_day,
+      reminder_minutes: fields.reminder_minutes,
+    }
     const { error: exError } = await supabase.from('events').update(shared).eq('series_id', seriesId)
     if (exError) throw exError
   }
