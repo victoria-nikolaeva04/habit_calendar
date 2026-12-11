@@ -264,6 +264,11 @@ input[type='checkbox'] {
   border-radius: 999px;
 }
 
+/* Room under the number so its circle (and the selected ring) never touches the first event */
+.day .day-number {
+  margin-bottom: 5px;
+}
+
 .day.today .day-number {
   background: var(--accent);
   color: #fff;
