@@ -9,6 +9,7 @@ A calendar app. Built with React, TypeScript, Vite and Supabase.
 - **Passwordless sign-in**: enter your email and get a magic link (Supabase Auth).
 - **Month, Week and Day views**: switch between them from the app bar.
 - **Events**: add events from any view. Events can be all-day, have notes and a color, and multi-day events show up across every day they overlap. Click an event to see its details, then use the pencil icon to edit it (the edit form has the Delete button).
+- **Email reminders**: choose 15 minutes, 30 minutes or 1 hour before a timed event to get an email (sent with [Resend](https://resend.com)).
 - **Drag to edit events**: drag an event to move it, drag its bottom edge in Week/Day to resize it, or hold Alt/Ctrl while dropping to duplicate it. An undo toast appears after each change, and Ctrl/Cmd+Z undoes the latest one.
 - **Repeating events**: daily, weekly, monthly, annually, every weekday, or a custom rule (every N days/weeks/months/years, with a weekday picker). A series can end on a date, after a number of events, or never. When you edit or delete an event in a series you choose **This event**, **This and following events** or **All events**.
 - **Side panel**: shows the selected day's public holidays, events and tasks. Pick a day by clicking its date number (Month) or heading (Week), or step through days with the panel's arrows. The **Today** button in each view jumps the calendar and the panel to today.
@@ -62,7 +63,7 @@ A series is a single "master" row in `events`: its first start and end plus the 
    ```
 
 3. Apply the database migrations in [supabase/migrations/](supabase/migrations/) (for example with `npx supabase db push` on a linked project). Together they create these pieces:
-   - `events` table: `id`, `user_id`, `title`, `notes`, `starts_at`, `ends_at`, `all_day`, `color`, `created_at`, plus the repeating-event columns `recurrence`, `recurrence_ends_at`, `series_id`, `original_start`, `cancelled`. A repeating event is one row holding its rule; only occurrences you change or delete get their own row (see [the migration](supabase/migrations/20261119120000_events_parent_child.sql))
+   - `events` table: `id`, `user_id`, `title`, `notes`, `starts_at`, `ends_at`, `all_day`, `color`, `reminder_minutes`, `created_at`, plus the repeating-event columns `recurrence`, `recurrence_ends_at`, `series_id`, `original_start`, `cancelled`. A repeating event is one row holding its rule; only occurrences you change or delete get their own row (see [the migration](supabase/migrations/20261119120000_events_parent_child.sql))
    - `tasks` table: `id`, `user_id`, `title`, `notes`, `due_date`, `due_time`, `completed_at`, `created_at`, plus `list_id` (lists), `parent_id` (subtasks) and the repeating columns `recurrence`, `recurrence_ends_on`, `series_id`, `original_date`, `cancelled`
    - `task_lists` table: `id`, `user_id`, `name`, `created_at`
    - `tasks_in_range`, `update_task_series` and `split_task_series` RPC functions for loading and editing repeating tasks
@@ -77,6 +78,33 @@ A series is a single "master" row in `events`: its first start and end plus the 
    ```bash
    npm run dev
    ```
+
+### Email reminders
+
+A database cron job calls the [send-reminders](supabase/functions/send-reminders/index.ts) Edge Function every minute. It emails the reminders that are due and records them in `sent_reminders` so none is sent twice.
+
+1. Add your Resend API key to `.env.local` as `RESEND_API_KEY` (no `VITE_` prefix, so it stays out of the browser).
+2. Make up a long random string for `CRON_SECRET`, then set the function's secrets and deploy it:
+
+   ```bash
+   npx supabase secrets set RESEND_API_KEY=your-key CRON_SECRET=your-random-string
+   npx supabase functions deploy send-reminders
+   ```
+
+3. In the Supabase SQL editor, store the same values for the cron job:
+
+   ```sql
+   select vault.create_secret('https://your-project.supabase.co', 'project_url');
+   select vault.create_secret('your-random-string', 'reminder_cron_secret');
+   ```
+
+By default emails come from `onboarding@resend.dev`, which only delivers to your own Resend account address. To email other users, verify a domain in Resend and set the `REMINDER_FROM` secret.
+
+To send yourself a sample reminder:
+
+```bash
+node --experimental-strip-types --env-file=.env.local scripts/send-test-email.mjs you@example.com
+```
 
 ### Scripts
 
