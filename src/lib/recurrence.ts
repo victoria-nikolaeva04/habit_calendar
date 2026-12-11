@@ -2,7 +2,7 @@ import {
   addDays, addMonths, addYears, differenceInCalendarDays, differenceInCalendarMonths,
   differenceInCalendarWeeks, differenceInCalendarYears, endOfDay, format, set,
 } from 'date-fns'
-import { inTz, wallTime } from './tz'
+import { inTz, wallTime } from './tz.ts'
 
 export type Freq = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
