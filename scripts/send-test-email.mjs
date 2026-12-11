@@ -1,6 +1,7 @@
-// Sends one test email through Resend.
-// Usage: node --env-file=.env.local scripts/send-test-email.mjs you@example.com
+// Sends one sample event reminder through Resend, using the same template as the real reminders.
+// Usage: node --experimental-strip-types --env-file=.env.local scripts/send-test-email.mjs you@example.com
 import { Resend } from 'resend'
+import { reminderEmail } from '../supabase/functions/send-reminders/email.ts'
 
 const to = process.argv[2]
 const apiKey = process.env.RESEND_API_KEY
@@ -15,14 +16,20 @@ if (!to) {
 }
 
 const resend = new Resend(apiKey)
+const start = new Date(Date.now() + 30 * 60_000)
 
 const { data, error } = await resend.emails.send({
   // Resend's shared test sender: delivers only to your Resend account's own address.
   from: 'Habit Calendar <onboarding@resend.dev>',
   to,
-  subject: 'Habit Calendar test email',
-  html: '<h1>It works</h1><p>Your Resend API key is set up for Habit Calendar.</p>',
-  text: 'It works. Your Resend API key is set up for Habit Calendar.',
+  ...reminderEmail({
+    title: 'Test event',
+    notes: 'This is a sample reminder from Habit Calendar.',
+    start,
+    end: new Date(start.getTime() + 60 * 60_000),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timeFormat: '12h',
+  }),
 })
 
 if (error) {
